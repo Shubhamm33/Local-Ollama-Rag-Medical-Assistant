@@ -1,0 +1,83 @@
+services:
+  
+  local-rag-database:
+    image: pgvector/pgvector:pg15
+    container_name: local-rag-database
+    restart: unless-stopped
+    shm_size: 128mb
+    networks:
+      - local-rag-network
+    volumes:
+      - local-rag-volume:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_DB=${DB}
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  local-rag-ollama:
+    image: ollama/ollama:latest
+    container_name: local-rag-ollama
+    restart: unless-stopped
+    volumes:
+      - ollama-volume:/root/.ollama
+    networks:
+      - local-rag-network
+
+  local-rag-backend:
+    build:
+      context: ./backend/
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    environment:
+      - DB_HOST=local-rag-database
+      - OLLAMA_URL=http://local-rag-ollama:11434
+    depends_on:
+      local-rag-database:
+        condition: service_healthy
+      local-rag-ollama:
+        condition: service_started
+    ports:
+      - "8000:8000"
+    develop:
+      watch:
+        - action: sync
+          path: ./backend/
+          target: /app
+        - action: rebuild
+          path: ./backend/requirements.txt
+          target: /app
+    networks:
+      - local-rag-network
+
+  local-rag-frontend:
+    build:
+      context: ./frontend/
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    networks:
+      - local-rag-network
+    environment:
+      - BACKEND_URL=${BACKEND_URL}
+    develop:
+      watch:
+        - action: sync
+          path: ./frontend
+          target: /app 
+        - action: rebuild
+          path: ./frontend/package.json
+          target: /app 
+
+volumes:
+  local-rag-volume:
+  ollama-volume:
+
+networks:
+  local-rag-network:
+    driver: bridge
