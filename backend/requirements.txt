@@ -1,3 +1,14 @@
 requests
 fastapi
 uvicorn
+sqlalchemy>=2.0
+psycopg[binary]>=3.2
+pydantic-settings>=2.4
+pyjwt>=2.9
+bcrypt>=4.2
+langchain-community>=0.4.2
+langchain-text-splitters>=1.2.0
+langchain-ollama>=1.2.0
+pypdf>=7.3.1
+pgvector>=0.5.1
+python-multipart>=0.0.34

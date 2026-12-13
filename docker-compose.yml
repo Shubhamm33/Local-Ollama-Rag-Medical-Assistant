@@ -7,6 +7,8 @@ services:
     shm_size: 128mb
     networks:
       - local-rag-network
+    ports:
+      - "5433:5432"  # host 5433: native Windows Postgres already owns 5432
     volumes:
       - local-rag-volume:/var/lib/postgresql/data
     environment:
@@ -19,15 +21,6 @@ services:
       timeout: 5s
       retries: 10
 
-  local-rag-ollama:
-    image: ollama/ollama:latest
-    container_name: local-rag-ollama
-    restart: unless-stopped
-    volumes:
-      - ollama-volume:/root/.ollama
-    networks:
-      - local-rag-network
-
   local-rag-backend:
     build:
       context: ./backend/
@@ -36,12 +29,13 @@ services:
       - .env
     environment:
       - DB_HOST=local-rag-database
-      - OLLAMA_URL=http://local-rag-ollama:11434
+      # Ollama runs on the host (Windows), not in docker
+      - OLLAMA_URL=http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       local-rag-database:
         condition: service_healthy
-      local-rag-ollama:
-        condition: service_started
     ports:
       - "8000:8000"
     develop:
@@ -76,7 +70,6 @@ services:
 
 volumes:
   local-rag-volume:
-  ollama-volume:
 
 networks:
   local-rag-network:

@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   /* config options here */
   experimental: {
     agentFeedback: true,
+    // /api rewrites to the backend time out after 30s by default.
+    // Embedding a PDF or a local LLM answer can take longer, so allow 5 minutes.
+    proxyTimeout: 300_000,
   },
   async rewrites() {
     const backendUrl = process.env.BACKEND_URL || "http://local-rag-backend:8000";
